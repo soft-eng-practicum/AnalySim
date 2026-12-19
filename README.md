@@ -48,7 +48,7 @@ The AnalySim bridge is a JupyterLite/JupyterLab frontend extension that enables 
 
 Analysim currently requires a SQL database (PostgreSQL) for both relational data and manual blob storage (Azure BlobStorage is no longer used / required). 
 
-In addition, an Outlook account is needed for email functionality. 
+Email functionality requires an SMTP account that supports STARTTLS and username/password authentication.
 
 All of these services are accessed via authentication information stored in the `appsettings.json` and `appsettings.Development.json` files which should be added under the `src/Analysim.Web` folder. 
 
@@ -65,10 +65,10 @@ The structure of the files are as follows (`XXX` means redacted):
   },
   "AllowedHosts": "*",
   "ConnectionStrings": {
-    "DBConnectionString": "User ID=XXX;Password=XXX;Server=XXX;Port=5432;Database=XXX;Integrated Security=true;Pooling=true;SSL Mode=Require;Trust Server Certificate=true",
+    "DBConnectionString": "User ID=XXX;Password=XXX;Server=XXX;Port=5432;Database=XXX;Integrated Security=true;Pooling=true;SSL Mode=Require;Trust Server Certificate=true"
   },
   "EmailSettings": {
-    "Server": "smtp-mail.outlook.com",
+    "Server": "smtp.example.com",
     "Port": 587,
     "SenderName": "no-reply-analysim",
     "SenderEmail": "XXX",
@@ -103,7 +103,11 @@ Admin access in Analysim is controlled through the AdminUsers section of the `ap
 
 #### Email account
 
-Outlook no longer allows simple email authentication, so you must use another service that provides password authentication (e.g. Gmail). You can either use an existing account or create a new one and then fill in the `XXX` values under the section `EmailSettings` in the above file.
+Choose a compatible SMTP provider and update the `EmailSettings` section above:
+
+- Set `Server` and `Port` to the provider's SMTP hostname and STARTTLS port. The sample host is a placeholder, and `587` is a common STARTTLS port.
+- Set `SenderName` and `SenderEmail` to the display name and sender address. Use a sender address that the provider permits for your SMTP account.
+- Set `Username` and `Password` to the SMTP credentials supplied by your provider. If the provider requires an app password for SMTP, use that instead of your account password. Do not commit real credentials to the repository.
 
 For email services, the correct BaseUrl is required within appsettings. For development, in `appsettings.Development.json` use: 'https://localhost:5001'. For deployment, in in `appsettings.json` the BaseUrl should match the necessary url.
 
