@@ -1,5 +1,6 @@
 using Core.Entities;
 using Core.Helper;
+using Core.Interfaces;
 using Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -30,11 +31,16 @@ namespace Web.Controllers
         };
 
         private readonly ApplicationDbContext _dbContext;
+        private readonly INotificationRepository _notificationRepository;
         private readonly IConfiguration _configuration;
 
-        public NotificationsController(ApplicationDbContext dbContext, IConfiguration configuration)
+        public NotificationsController(
+            ApplicationDbContext dbContext,
+            INotificationRepository notificationRepository,
+            IConfiguration configuration)
         {
             _dbContext = dbContext;
+            _notificationRepository = notificationRepository;
             _configuration = configuration;
         }
 
@@ -52,43 +58,17 @@ namespace Web.Controllers
             if (pageSize <= 0) pageSize = 20;
             if (pageSize > 100) pageSize = 100;
 
-            var query = _dbContext.Notifications
-                .AsNoTracking()
-                .Where(n => n.RecipientUserID == userId);
-
-            query = ApplyVisibleNotificationScope(query, userId);
-
-            if (unreadOnly)
-                query = query.Where(n => !n.IsRead);
-
-            var total = await query.CountAsync();
-
-            var notifications = await query
-                .OrderByDescending(n => n.CreatedAt)
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
-                .Select(n => new
-                {
-                    n.NotificationID,
-                    n.Type,
-                    n.ActorUserID,
-                    n.ProjectID,
-                    n.CommentID,
-                    n.ProjectLogID,
-                    n.Title,
-                    n.Body,
-                    n.Link,
-                    n.DataJson,
-                    n.IsRead,
-                    n.ReadAt,
-                    n.CreatedAt
-                })
-                .ToListAsync();
+            var notificationPage = await _notificationRepository.GetNotificationsAsync(
+                userId,
+                IsCurrentUserAdmin(),
+                unreadOnly,
+                page,
+                pageSize);
 
             return Ok(new
             {
-                result = notifications,
-                total,
+                result = notificationPage.Result,
+                total = notificationPage.Total,
                 page,
                 pageSize,
                 message = "Received notifications"
@@ -101,12 +81,9 @@ namespace Web.Controllers
             var userIdResult = TryGetCurrentUserId(out var userId);
             if (userIdResult != null) return userIdResult;
 
-            var count = await ApplyVisibleNotificationScope(
-                    _dbContext.Notifications
-                        .AsNoTracking()
-                        .Where(n => n.RecipientUserID == userId),
-                    userId)
-                .CountAsync(n => !n.IsRead);
+            var count = await _notificationRepository.GetUnreadCountAsync(
+                userId,
+                IsCurrentUserAdmin());
 
             return Ok(new
             {
