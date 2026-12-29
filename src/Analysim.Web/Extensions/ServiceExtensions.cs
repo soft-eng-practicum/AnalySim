@@ -12,6 +12,7 @@ using Microsoft.IdentityModel.Tokens;
 using System;
 using System.Text;
 using Core.Interfaces;
+using Infrastructure.Repositories;
 using Microsoft.AspNetCore.Http;
 using System.Linq;
 using Web.Services;
@@ -154,6 +155,7 @@ namespace Web.Extensions
         public static void ConfigureNotificationService(this IServiceCollection services)
         {
             services.AddScoped<INotificationService, NotificationService>();
+            services.AddScoped<INotificationRepository, NotificationRepository>();
         }
 
     }
